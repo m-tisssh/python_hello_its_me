@@ -4,7 +4,7 @@ from typing import Coroutine, Set
 
 
 class AbstractLongTaskCreator:
-    # Этот класс реализован в тестах, вам не нужно его трогать.
+    # Этот класс реализован в тестах
     @abc.abstractmethod
     def create_long_task(self) -> Coroutine:
         ...
@@ -15,17 +15,24 @@ class BackgroundCoroutinesWatcher:
         self._running_tasks: Set[asyncio.Task] = set()
 
     def schedule_soon(self, coro: Coroutine):
-        # Здесь необходимо реализовать логику планирования корутины.
-        #
-        # YOUR CODE GOES HERE
+        # Логика планирования корутины.
+        task = asyncio.create_task(coro)
+        self._running_tasks.add(task)
+
+        # Когда задача завершится, то удаляем её из набора
+        task.add_done_callback(self._remove_from_running_task)
+        
 
     def _remove_from_running_task(self, task: asyncio.Task) -> None:
         self._running_tasks.remove(task)
 
     async def close(self):
-        # Здесь необходимо реализовать отмену корутин, которые ещё не успели завершиться.
-        #
-        # YOUR CODE GOES HERE
+        # Отмена корутин, которые ещё не успели завершиться.
+        for task in list(self._running_tasks):
+            task.cancel()
+
+        if self._running_tasks:
+            await asyncio.gather(*self._running_tasks, return_exceptions=True)
 
 
 class FastHandlerWithLongBackgroundTask:
